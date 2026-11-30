@@ -1196,7 +1196,7 @@ html.gsplOn.gsplFull,html.gsplOn.gsplFull body,html.gsplOn.gsplFull body.locked{
 
 <script>
 /* ================= APP DE DESPESAS — GuimasCar ================= */
-var APP_VER=68; var APP_DATE='25/11/2026';
+var APP_VER=69; var APP_DATE='30/11/2026';
 var KEY='guimas_despesas_v1';
 /* v51: compara placas e valores por código — o dado real não fica escrito no código público */
 function _sx(n){var h=2166136261,s=String(n);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
@@ -2566,7 +2566,9 @@ function _dgTotais(g,ym){
   var t=Number(ap[id])||0;if(t&&t>=(Number(m.editadoEm)||Number(m.criadoEm)||0)&&!(Number(m.restauradoEm)>t))return;
   var car=cs[m.carro]||null,leg=(m.dataFim||m.dataIni)||'',ff=m.frotaFechamento||'';
   var pessoal=ff==='hudson'?true:(ff==='fabio'?false:!!(car&&car.meuCarro));if(pessoal)return;
-  function add(nome,v,d){v=_dgR2(v);if(!v||String(d||'').slice(0,7)!==ym)return;var mec=_dgMec(nome);if(mec)tot[mec]+=Math.round(v*100)}
+  /* v69 (Hudson 30/11): o fornecedor tem que ser EXATAMENTE "Lucas"/"Vinícius", igual ao fechamento do Gestão.
+     Antes qualquer nome que CONTIVESSE lucas entrava — "Lucas Elétrica"/"Lucas eletricista" (outro fornecedor) somava no Lucas mecânico. */
+  function add(nome,v,d){v=_dgR2(v);if(!v||String(d||'').slice(0,7)!==ym)return;var k=_dgSem(nome),mec=(k==='lucas'||k==='vinicius')?k:'';if(mec)tot[mec]+=Math.round(v*100)}
   toArr(m.pecas).forEach(function(p){if(p&&!p.pendenteFinanceiro)add(p.loja||'',p.valor,p.data||m.dataPecasPadrao||leg)});
   toArr(m.blocos).forEach(function(b){if(b&&!b.pendenteFinanceiro)add(b.nome||b.titulo||'',b.valor,b.dataFim||b.dataIni||leg)});
  });
