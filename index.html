@@ -1196,7 +1196,7 @@ html.gsplOn.gsplFull,html.gsplOn.gsplFull body,html.gsplOn.gsplFull body.locked{
 
 <script>
 /* ================= APP DE DESPESAS — GuimasCar ================= */
-var APP_VER=70; var APP_DATE='19/12/2026';
+var APP_VER=71; var APP_DATE='19/12/2026';
 var KEY='guimas_despesas_v1';
 /* v51: compara placas e valores por código — o dado real não fica escrito no código público */
 function _sx(n){var h=2166136261,s=String(n);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
@@ -1230,9 +1230,11 @@ function travado(){
 
 /* ---------- utilitários ---------- */
 function uid(){return Math.random().toString(36).slice(2,9)}
+/* 19/12: formatador de R$ criado uma vez só (antes era recriado a cada valor — lento ao refazer textos). Mesmo resultado. */
+var _fmtNF=null;try{_fmtNF=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}catch(e){}
 function fmt(cents){
  var neg=cents<0, a=Math.abs(cents)/100;
- var s=a.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ var s=_fmtNF?_fmtNF.format(a):a.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  return (neg?'-':'')+'R$'+s;
 }
 function parseVal(str){
@@ -1424,7 +1426,7 @@ function save(){touch();persist();_dSetDirty(true);schedulePush()}
    completo (JSON do estado inteiro + transação na nuvem) a CADA letra — no iPhone travava o
    teclado. Ao sair do campo, fechar ou mandar o app para o fundo, o pendente é salvo na hora. */
 var _digT=null;
-function saveDigitando(){clearTimeout(_digT);_digT=setTimeout(function(){_digT=null;save()},600)}
+function saveDigitando(){clearTimeout(_digT);_digT=setTimeout(function(){_digT=null;save()},1200)} /* 19/12: 1,2 s — pausa curta de quem digita não dispara o salvamento pesado; sair do campo ou do app salva na hora */
 function saveAgora(){if(_digT){clearTimeout(_digT);_digT=null;try{save()}catch(e){}}}
 try{document.addEventListener('focusout',function(){saveAgora()},true);
  window.addEventListener('pagehide',saveAgora,true);
@@ -1569,9 +1571,10 @@ function updateLiveDerived(){
  updateTotals();
  try{
   var cards=document.querySelectorAll('.cat[data-day]');
+  var _todosItens=itens(); /* 19/12: lê a lista do mês uma vez só, não uma vez por dia */
   for(var i=0;i<cards.length;i++){
    var card=cards[i], d=card.getAttribute('data-day')||'';
-   var todas=itens().filter(function(it){return normDia(it.day)===d});
+   var todas=_todosItens.filter(function(it){return normDia(it.day)===d});
    var sub=0,subPend=0;
    todas.forEach(function(it){sub+=it.v;if(it.s!=='paid')subPend+=it.v});
    var subPago=sub-subPend, quitado=(subPend===0);
@@ -1901,12 +1904,50 @@ function importBackup(input){
 /* ================= SINCRONIZAÇÃO (Firebase Realtime Database) ================= */
 var DEV=(function(){try{var d=localStorage.getItem('guimas_dev');if(!d){d=uid()+uid();localStorage.setItem('guimas_dev',d)}return d}catch(e){return uid()}})();
 var SYNC={ref:null,connRef:null,probeRef:null,probeLast:null,online:false,pendingPush:false,pendingRemote:null,pushTimer:null,retryTimer:null,started:false,starting:false,gotRemote:false,lastToastAt:0,remoteLast:null,localDirty:false,pushInFlight:false,pushToken:0,pushWatch:null};
-function _dCanonSync(x,root){if(Array.isArray(x)){var a=x.map(function(v){return _dCanonSync(v,false)});a.sort(function(u,v){var A=JSON.stringify(u),B=JSON.stringify(v);return A<B?-1:(A>B?1:0)});return a}if(x&&typeof x==='object'){var o={};Object.keys(x).sort().forEach(function(k){if(root&&(k==='rev'||k==='dev'))return;o[k]=_dCanonSync(x[k],false)});return o}return x}
-function _dSyncSig(x){return JSON.stringify(_dCanonSync(x||{},true))}
-function _dSyncIgual(a,b){return _dSyncSig(a)===_dSyncSig(b)}
-function _dCanonBusiness(x,root){if(Array.isArray(x)){var a=x.map(function(v){return _dCanonBusiness(v,false)});a.sort(function(u,v){var A=JSON.stringify(u),B=JSON.stringify(v);return A<B?-1:(A>B?1:0)});return a}if(x&&typeof x==='object'){var o={};Object.keys(x).sort().forEach(function(k){if(k==='at'||k==='by'||(root&&(k==='rev'||k==='dev'||k==='monthAt'||k==='resetAt')))return;var v=_dCanonBusiness(x[k],false);if(Array.isArray(v)&&v.length===0)return;if(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===0)return;o[k]=v});return o}return x}
-function _dBusinessSig(x){return JSON.stringify(_dCanonBusiness(x||{},true))}
-function _dBusinessIgual(a,b){return _dBusinessSig(a)===_dBusinessSig(b)}
+/* 19/12 (Hudson: "trava quando a gente digita") — comparação rápida da base.
+   _ordJ: ordena pelo mesmo critério de antes (o texto JSON de cada item), mas gera esse texto UMA vez por item
+   em vez de a cada comparação — o resultado é idêntico, só que muito mais rápido.
+   _memoSig: a mesma base comparada várias vezes seguidas (salvar, marcar pendente, conferir nuvem) não é
+   recalculada; a assinatura depende só do conteúdo salvo (JSON). Nada aqui grava ou muda dados. */
+/* _eqC: compara duas bases pelo MESMO critério da assinatura (mesmas chaves ignoradas, vazios iguais a ausentes,
+   ordem das listas não importa), sem montar o texto inteiro. Só responde "igual" com certeza; se achar qualquer
+   coisa fora do comum (valor indefinido, número inválido…) devolve null e o app usa a comparação completa de antes. */
+function _eqC(a,b,C){var BAIL={},HOP=Object.prototype.hasOwnProperty;
+ function plain(v){var p=Object.getPrototypeOf(v);return p===Object.prototype||p===null}
+ function chaves(o,root){var ks=Object.keys(o),out=[];for(var i=0;i<ks.length;i++){var k=ks[i];if(HOP.call(C.all,k)||(root&&HOP.call(C.root,k)))continue;var v=o[k];if(v===undefined)throw BAIL;if(C.empty&&vazio(v))continue;out.push(k)}return out}
+ function vazio(v){if(v===null||typeof v!=='object')return false;if(Array.isArray(v))return v.length===0;if(!plain(v))throw BAIL;return chaves(v,false).length===0}
+ function porId(l){var m={},n=0;for(var i=0;i<l.length;i++){var o=l[i];if(o===null||typeof o!=='object'||Array.isArray(o)||!plain(o)||!HOP.call(o,'id'))return null;var v=o.id,t=typeof v;
+  if(!((t==='string')||(t==='number'&&isFinite(v))))return null;if(HOP.call(C.all,'id'))return null;var k=t+':'+v;if(HOP.call(m,k))return null;m[k]=o;n++}return m}
+ function eq(x,y,root){
+  if(x===undefined||y===undefined)throw BAIL;
+  var tx=typeof x,ty=typeof y;
+  if((tx==='number'&&!isFinite(x))||(ty==='number'&&!isFinite(y)))throw BAIL;
+  if(tx==='function'||ty==='function'||tx==='symbol'||ty==='symbol'||tx==='bigint'||ty==='bigint')throw BAIL;
+  if(x===y)return true;
+  if(x===null||y===null||tx!=='object'||ty!=='object')return false;
+  var ax=Array.isArray(x),ay=Array.isArray(y);if(ax!==ay)return false;
+  if(ax){if(x.length!==y.length)return false;var i;for(i=0;i<x.length;i++)if(!eq(x[i],y[i],false))break;if(i===x.length)return true;
+   /* listas de itens com código único (id): casa cada item pelo código — mesmo resultado, sem montar o texto de todos */
+   var mx=porId(x),my=mx&&porId(y);if(mx&&my){for(var id in mx){if(!HOP.call(my,id))return false;if(!eq(mx[id],my[id],false))return false}return true}
+   var sx=new Array(x.length),sy=new Array(y.length);for(i=0;i<x.length;i++){sx[i]=C.sub(x[i]);sy[i]=C.sub(y[i])}sx.sort();sy.sort();
+   for(i=0;i<sx.length;i++)if(sx[i]!==sy[i])return false;return true}
+  if(!plain(x)||!plain(y))throw BAIL;
+  var kx=chaves(x,root),ky=chaves(y,root);if(kx.length!==ky.length)return false;
+  var sy2={};for(var j=0;j<ky.length;j++)sy2[ky[j]]=1;
+  for(j=0;j<kx.length;j++){if(!HOP.call(sy2,kx[j]))return false;if(!eq(x[kx[j]],y[kx[j]],false))return false}
+  return true}
+ try{return eq(a,b,true)}catch(e){if(e===BAIL)return null;return null}}
+function _ordJ(a){if(!a||a.length<2)return a;var k=new Array(a.length),i;for(i=0;i<a.length;i++)k[i]={s:JSON.stringify(a[i]),x:a[i]};k.sort(function(p,q){return p.s<q.s?-1:(p.s>q.s?1:0)});for(i=0;i<a.length;i++)a[i]=k[i].x;return a}
+function _memoSig(fn,x,f){var raw;try{raw=JSON.stringify(x)}catch(e){return f(x)}if(raw===undefined)return f(x);var c=fn._c||(fn._c=[]);for(var i=0;i<c.length;i++)if(c[i].r===raw){if(i){var h=c.splice(i,1)[0];c.unshift(h)}return c[0].s}
+ var s=f(x);c.unshift({r:raw,s:s});if(c.length>4)c.pop();return s}
+function _dCanonSync(x,root){if(Array.isArray(x)){var a=x.map(function(v){return _dCanonSync(v,false)});_ordJ(a);return a}if(x&&typeof x==='object'){var o={};Object.keys(x).sort().forEach(function(k){if(root&&(k==='rev'||k==='dev'))return;o[k]=_dCanonSync(x[k],false)});return o}return x}
+function _dSyncSig(x){return _memoSig(_dSyncSig,x,function(x){return JSON.stringify(_dCanonSync(x||{},true))})}
+var _CFGS={all:{},root:{rev:1,dev:1},empty:false,sub:function(v){return JSON.stringify(_dCanonSync(v,false))}};
+function _dSyncIgual(a,b){var r=_eqC(a,b,_CFGS);return r===null?_dSyncSig(a)===_dSyncSig(b):r}
+function _dCanonBusiness(x,root){if(Array.isArray(x)){var a=x.map(function(v){return _dCanonBusiness(v,false)});_ordJ(a);return a}if(x&&typeof x==='object'){var o={};Object.keys(x).sort().forEach(function(k){if(k==='at'||k==='by'||(root&&(k==='rev'||k==='dev'||k==='monthAt'||k==='resetAt')))return;var v=_dCanonBusiness(x[k],false);if(Array.isArray(v)&&v.length===0)return;if(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===0)return;o[k]=v});return o}return x}
+function _dBusinessSig(x){return _memoSig(_dBusinessSig,x,function(x){return JSON.stringify(_dCanonBusiness(x||{},true))})}
+var _CFGB={all:{at:1,by:1},root:{rev:1,dev:1,monthAt:1,resetAt:1},empty:true,sub:function(v){return JSON.stringify(_dCanonBusiness(v,false))}};
+function _dBusinessIgual(a,b){var r=_eqC(a,b,_CFGB);return r===null?_dBusinessSig(a)===_dBusinessSig(b):r}
 var DDIRTY_KEY='guimas_despesas_dirty_v28';
 try{SYNC.localDirty=localStorage.getItem(DDIRTY_KEY)==='1'}catch(e){}
 function _dSetDirty(v){SYNC.localDirty=!!v;try{localStorage.setItem(DDIRTY_KEY,v?'1':'0')}catch(e){}_dRefreshPill()}
