@@ -1190,7 +1190,7 @@ html.gsplOn.gsplFull,html.gsplOn.gsplFull body,html.gsplOn.gsplFull body.locked{
 
 <script>
 /* ================= APP DE DESPESAS — GuimasCar ================= */
-var APP_VER=74; var APP_DATE='22/12/2026';
+var APP_VER=75; var APP_DATE='22/12/2026';
 var KEY='guimas_despesas_v1';
 /* v51: compara placas e valores por código — o dado real não fica escrito no código público */
 function _sx(n){var h=2166136261,s=String(n);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
@@ -2975,10 +2975,14 @@ html.dx{--bg:#07080A;--card:#131417;--card2:#1C1D21;--bord:rgba(255,255,255,.09)
 .dxTap:active{background:rgba(255,255,255,.04)}
 .dxFecha{width:28px;height:28px;border-radius:50%;border:0;background:var(--card2);color:var(--tx2);display:inline-grid;place-items:center;padding:0;margin-left:0;flex:none;vertical-align:middle}
 .dxFecha svg{width:14px;height:14px}
-:root.dx:is(#dxA,html) body:is(#dxB,body) #list .item{border-color:rgba(255,255,255,.05)!important;background:none!important}
+:root.dx:is(#dxA,html) body:is(#dxB,body) #list .item{border-color:rgba(255,255,255,.05)!important;background:none!important;grid-template-columns:38px minmax(0,1fr) 100px 38px 22px!important;gap:6px!important;padding-left:12px!important;padding-right:8px!important}
+/* travado não tem o ×: o botão pago/falta fica com folga da borda (antes encostava e cortava) */
+:root.dx:is(#dxA,html) body:is(#dxB,body).locked #list .item{grid-template-columns:38px minmax(0,1fr) 100px 38px!important;padding-right:12px!important}
+@media (max-width:390px){:root.dx:is(#dxA,html) body:is(#dxB,body) #list .item{grid-template-columns:36px minmax(0,1fr) 94px 38px 20px!important;gap:5px!important;padding-left:10px!important}
+ :root.dx:is(#dxA,html) body:is(#dxB,body).locked #list .item{grid-template-columns:36px minmax(0,1fr) 94px 38px!important;padding-right:10px!important}}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .item .desc{color:var(--tx)!important;font:550 15px/1.2 var(--disp)!important;background:none!important}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .item .desc::placeholder,:root.dx:is(#dxA,html) body:is(#dxB,body) #list .item .val::placeholder{color:var(--tx3)!important}
-:root.dx:is(#dxA,html) body:is(#dxB,body) #list .item .val{color:var(--tx)!important;font:600 15px/1.2 var(--disp)!important;font-variant-numeric:tabular-nums;letter-spacing:-.35px!important;background:none!important}
+:root.dx:is(#dxA,html) body:is(#dxB,body) #list .item .val{color:var(--tx)!important;font:600 15px/1.2 var(--disp)!important;font-variant-numeric:tabular-nums;letter-spacing:-.35px!important;background:none!important;width:100%!important;min-width:0!important;padding-left:0!important;padding-right:2px!important}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .item.paid .val{color:var(--tx2)!important}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .item input:focus{outline:none!important;background:var(--card2)!important;box-shadow:0 0 0 1.5px rgba(242,243,244,.4)!important;border-radius:10px!important}
 /* ícone do tipo: o mesmo botão (toque troca o tipo), desenhado na cor de cada tipo */
@@ -2996,7 +3000,7 @@ html.dx{--bg:#07080A;--card:#131417;--card2:#1C1D21;--bord:rgba(255,255,255,.09)
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .chk.ok{background:rgba(142,209,170,.16)!important;border-color:rgba(142,209,170,.5)!important;color:var(--ok)!important}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .chk svg{width:18px;height:18px;display:block}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .del{color:var(--tx3)!important;background:none!important}
-:root.dx:is(#dxA,html) body:is(#dxB,body) #list .addLine{background:none!important;border:1px dashed rgba(255,255,255,.16)!important;color:var(--tx2)!important;border-radius:14px!important;font-weight:600!important}
+:root.dx:is(#dxA,html) body:is(#dxB,body) #list .addLine{width:auto!important;margin:6px 12px 12px!important;background:none!important;border:1px dashed rgba(255,255,255,.16)!important;color:var(--tx2)!important;border-radius:14px!important;font-weight:600!important}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .addBig{background:var(--card)!important;border:1px solid var(--bord)!important;color:var(--tx)!important;border-radius:26px!important;font:600 15.5px/1 var(--disp)!important;box-shadow:var(--hi)!important}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .gAuto::after{color:var(--ok)!important}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .gMan::after{color:var(--warn)!important}
@@ -3112,7 +3116,8 @@ function resumo(){var r=document.querySelector('#list .cat.resumo');if(!r||r.get
  var st='';ls.forEach(function(a){var l=a[0],c=a[1],pc=tot>0?a[2]/tot*100:0;st+='<i style="flex:'+Math.max(a[2],0)+';background:'+COR[c.k]+'"></i>';
   l.firstChild.className='dxRes';l.firstChild.innerHTML='<i style="color:'+COR[c.k]+';background:'+COR[c.k]+'22">'+(IC[c.k]||'')+'</i>'+c.n.charAt(0)+c.n.slice(1).toLowerCase()+'<small>'+Math.round(pc)+'%</small>'});
  if(hh&&st)r.querySelector('h2').insertAdjacentHTML('afterend','<div class="dxStack">'+st+'</div>')}
-function icones(){
+function cabe(v){if(!v||!v.clientWidth)return;v.style.removeProperty('font-size');var f=parseFloat(getComputedStyle(v).fontSize)||15;while(v.scrollWidth>v.clientWidth+1&&f>10.5){f-=.5;v.style.setProperty('font-size',f+'px','important')}}
+function icones(){[].forEach.call(document.querySelectorAll('#list .item .val'),cabe);
  [].forEach.call(document.querySelectorAll('#list .catbtn'),function(b){var it=find(idDo(b));if(!it)return;var k=it.cat;b.setAttribute('data-c',k);b.innerHTML=(IC[k]||IC.outros)+(it.semanal&&k==='pix'?'<i class="dxSem">'+SEM+'</i>':'');b.setAttribute('aria-label','Tipo: '+catOf(k).n+' — toque para trocar')});
  [].forEach.call(document.querySelectorAll('#list .chk'),function(b){var ok=b.classList.contains('ok');b.innerHTML=ok?OK:X;b.setAttribute('aria-label',ok?'Pago — toque para desmarcar':'Falta pagar — toque quando pagar')})}
 function enfeita(){var L=document.getElementById('list');if(!L)return;var old=document.getElementById('dxTopo');if(old)old.remove();
@@ -3121,6 +3126,7 @@ function enfeita(){var L=document.getElementById('list');if(!L)return;var old=do
  icones();[].forEach.call(L.querySelectorAll('.cat[data-day]'),arruma);resumo();
  var hj=document.querySelector('#dxDiasC .hj')||document.querySelector('#dxDiasC button:not(.ok)');if(hj){var s=document.getElementById('dxDiasC');s.scrollLeft=Math.max(0,hj.offsetLeft-s.clientWidth/2+hj.offsetWidth/2)}}
 var _r=window.render;var nr=function(){var x=_r.apply(this,arguments);try{enfeita()}catch(e){}return x};nr._dg=1;window.render=render=nr;
+var _bv=window.blurVal;if(typeof _bv==='function'){window.blurVal=blurVal=function(id,el){var x=_bv.apply(this,arguments);try{cabe(el)}catch(e){}return x}}
 var _tg=window.tgl;window.tgl=tgl=function(id){var it=find(id);if(it)DX.ult=normDia(it.day);var x=_tg.apply(this,arguments);DX.ult='';return x};
 /* valor digitado: resumo, abas, faixa e a barra do dia acompanham sem redesenhar (o teclado não fecha e o dia não fecha) */
 function vivo(){try{var hh=document.getElementById('dxHero');if(hh)hh.outerHTML=heroHtml();var sg=document.getElementById('dxSegC');if(sg)sg.outerHTML=segHtml();
