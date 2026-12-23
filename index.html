@@ -1190,7 +1190,7 @@ html.gsplOn.gsplFull,html.gsplOn.gsplFull body,html.gsplOn.gsplFull body.locked{
 
 <script>
 /* ================= APP DE DESPESAS — GuimasCar ================= */
-var APP_VER=77; var APP_DATE='23/12/2026';
+var APP_VER=78; var APP_DATE='23/12/2026';
 var KEY='guimas_despesas_v1';
 /* v51: compara placas e valores por código — o dado real não fica escrito no código público */
 function _sx(n){var h=2166136261,s=String(n);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
@@ -3165,6 +3165,8 @@ try{render()}catch(e){}
 :root.dx:is(#dxA,html) body:is(#dxB,body) #list .cat.d7H{display:none!important}
 #d7F{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:14px 16px;border-radius:22px;background:rgba(142,209,170,.1);border:1px solid rgba(142,209,170,.4);color:var(--tx);font-family:var(--disp);text-align:left;cursor:pointer;box-sizing:border-box}#d7F .g{flex:1}#d7F b{display:block;font:650 16px/1.25 var(--disp)}#d7F small{display:block;font-size:13px;color:var(--tx2);margin-top:2px}#d7F svg{width:16px;height:16px;color:var(--ok);flex:none}
 #d7F.at{background:rgba(227,191,120,.1);border-color:rgba(227,191,120,.4)}#d7F.at svg{color:var(--warn)}
+/* v78: dia pago recolhido com a mesma folga da borda dos outros */
+:root.dx:is(#dxA,html) body:is(#dxB,body) #list .cat.dxMini h2{padding:9px 13px 9px 12px!important}
 /* cadeado e menu com ícone desenhado */
 .bottom .lockpill svg{width:20px;height:20px;display:block}.bottom .menuBtn .bottomIcon svg{width:18px;height:18px;display:block}
 :root.dx:is(#dxA,html) body:is(#dxB,body) .sheet.menu>button:not(.close){display:flex!important;align-items:center!important;gap:12px!important}.sheet.menu>button>svg{width:20px;height:20px;color:var(--tx2);flex:none}
@@ -3201,10 +3203,14 @@ function nC(n){return n+' conta'+(n!==1?'s':'')}
 
 /* ---------- 1. dias já pagos numa linha só ---------- */
 var G=false;
-function grupo(){var L=$('list'),o=$('d7G');if(o)o.remove();if(!L)return;[].forEach.call(L.querySelectorAll('.cat.d7H'),function(c){c.classList.remove('d7H')});if(filter!=='all'||pos()!==0)return;
- var hj=new Date().getDate(),cs=[].filter.call(L.querySelectorAll('.cat.dxMini[data-day]'),function(c){var d=parseInt(c.getAttribute('data-day'),10);return !isNaN(d)&&d<hj});if(cs.length<3)return;
- var ds={},n=0,v=0;cs.forEach(function(c){ds[c.getAttribute('data-day')]=1;if(!G)c.classList.add('d7H')});itens().forEach(function(it){if(ds[normDia(it.day)]){n++;v+=it.v}});
- cs[0].insertAdjacentHTML('beforebegin','<button type="button" id="d7G" class="'+(G?'on':'')+'" aria-expanded="'+G+'" onclick="d7Grupo()"><i>'+I.ok+'</i><span class="g"><b>Já pago</b><small>'+cs.length+' dias · '+nC(n)+'</small></span><span class="v">'+fmt(v)+'</span>'+I.desce+'</button>')}
+/* v78 (Hudson 23/12: "vários estão pagos, mas não estão ali junto"): entra todo dia já pago, também hoje e os da frente.
+   O total conta todos eles, mesmo o que estiver aberto na tela. */
+function grupo(){var L=$('list'),o=$('d7G');if(o)o.remove();if(!L)return;[].forEach.call(L.querySelectorAll('.cat.d7H'),function(c){c.classList.remove('d7H')});if(filter!=='all')return;
+ var ds={},n=0,v=0;itens().forEach(function(it){var k=normDia(it.day),x=ds[k]||(ds[k]={n:0,v:0,ab:0});x.n++;x.v+=it.v;if(it.s!=='paid')x.ab++});
+ var cs=[].filter.call(L.querySelectorAll('.cat[data-day]'),function(c){var x=ds[c.getAttribute('data-day')];return x&&x.n&&!x.ab});if(cs.length<2)return;
+ cs.forEach(function(c){var x=ds[c.getAttribute('data-day')];n+=x.n;v+=x.v;if(!G&&c.classList.contains('dxMini'))c.classList.add('d7H')});
+ cs[0].insertAdjacentHTML('beforebegin','<button type="button" id="d7G" class="'+(G?'on':'')+'" aria-expanded="'+G+'" onclick="d7Grupo()"><i>'+I.ok+'</i><span class="g"><b>Dias já pagos</b><small>'+cs.length+' dias · '+nC(n)+'</small></span><span class="v">'+fmt(v)+'</span>'+I.desce+'</button>')}
+var ab0=window.dxAbre;window.dxAbre=function(){var x=ab0.apply(this,arguments);try{grupo()}catch(e){}return x};
 window.d7Grupo=function(){G=!G;grupo()};
 var vai0=window.dxVai;window.dxVai=function(d){var c=document.querySelector('#list .cat[data-day="'+d+'"]');if(c&&c.classList.contains('d7H')){G=true;grupo()}return vai0(d)};
 /* o "Falta R$" repetia o total do dia: só aparece quando uma parte já foi paga */
